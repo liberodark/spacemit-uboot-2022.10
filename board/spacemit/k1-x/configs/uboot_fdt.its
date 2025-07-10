@@ -38,10 +38,10 @@
 			};
 		};
 		fdt_3 {
-			description = "k1-x_MUSE-N1";
+			description = "k1-x_LDX-H26";
 			type = "flat_dt";
 			compression = "none";
-			data = /incbin/("../dtb/k1-x_MUSE-N1.dtb");
+			data = /incbin/("../dtb/k1-x_LDX-H26.dtb");
 			hash-1 {
 				algo = "crc32";
 			};
@@ -178,7 +178,7 @@
 			fdt = "fdt_2";
 		};
 		conf_3 {
-			description = "k1-x_MUSE-N1";
+			description = "k1-x_LDX-H26";
 			loadables = "uboot";
 			fdt = "fdt_3";
 		};
