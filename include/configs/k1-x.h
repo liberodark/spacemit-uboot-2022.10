@@ -128,6 +128,13 @@ enum board_boot_mode {
 	BOOT_MODE_BOOTSTRAP,
 };
 
+enum board_poweron_mode {
+	POWERON_NORMAL = 0,
+	POWERON_DC_PLUGIN,
+	POWERON_KEY_PRESS,
+	POWERON_WAKEUP_INTERRUPT,
+};
+
 struct ddr_training_info_t {
 	uint32_t magic;
 	uint32_t crc32;
