@@ -22,6 +22,8 @@
 	chosen {
 		bootargs = "earlycon=sbi console=ttyS0,115200 debug loglevel=8,initcall_debug=1 rdinit=/init.tmp";
 		stdout-path = "serial0:115200n8";
+		/* No automatic power-on upon DC insertion */
+		disable-dc-auto-boot;
 	};
 
 	usb3hub:usb3hub {
@@ -211,6 +213,7 @@
 	phy-handle = <&rgmii>;
 
 	ref-clock-from-phy;
+	enable-phy-wol;
 
 	mdio {
 		#address-cells = <0x1>;
