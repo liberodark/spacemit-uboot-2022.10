@@ -25,6 +25,9 @@
 /* pmic */
 #define WAKEUP_SOURCE_WAKEUP_7  7
 
+/* pinctrl */
+#define WAKEUP_SOURCE_WAKEUP_2  2
+
 static unsigned int g_acpr_per;
 
 enum pm_domain_id {
@@ -185,7 +188,7 @@ static int k1x_pd_power_off(struct spacemit_k1x_pd_platdata *skp, struct pm_doma
 
 		/* disable pmic wakeup */
 		regmap_read(skp->regmap[MPMU_REGMAP_INDEX], MPMU_AWUCRM_REG, &apcr_per);
-		apcr_per &= ~(1 << WAKEUP_SOURCE_WAKEUP_7);
+		apcr_per &= ~((1 << WAKEUP_SOURCE_WAKEUP_7) | (1 << WAKEUP_SOURCE_WAKEUP_2));
 		regmap_write(skp->regmap[MPMU_REGMAP_INDEX], MPMU_AWUCRM_REG, apcr_per);
 		return 0;
 	}
@@ -259,7 +262,7 @@ static int k1x_pd_power_on(struct spacemit_k1x_pd_platdata *skp, struct pm_domai
 
 		/* enable pmic wakeup */
 		regmap_read(skp->regmap[MPMU_REGMAP_INDEX], MPMU_AWUCRM_REG, &apcr_per);
-		apcr_per |= (1 << WAKEUP_SOURCE_WAKEUP_7);
+		apcr_per |= (1 << WAKEUP_SOURCE_WAKEUP_7) | (1 << WAKEUP_SOURCE_WAKEUP_2);
 		regmap_write(skp->regmap[MPMU_REGMAP_INDEX], MPMU_AWUCRM_REG, apcr_per);
 		return 0;
 	}
