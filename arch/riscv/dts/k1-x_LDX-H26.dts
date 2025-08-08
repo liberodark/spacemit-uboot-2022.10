@@ -120,6 +120,18 @@
 			K1X_PADCONF(GPIO_66, MUX_MODE0, (EDGE_NONE | PULL_UP | PAD_1V8_DS2))    /* drive_vbus1_iso */
 		>;
 	};
+
+	gmac0_wakeup: gmac0_wakeup {
+		pinctrl-single,pins =<
+			K1X_PADCONF(GPIO_14, MUX_MODE0, (EDGE_FALL | PULL_UP | PAD_1V8_DS2))    /* gmac0 wakeup pin */
+		>;
+	};
+
+	gmac1_wakeup: gmac1_wakeup {
+		pinctrl-single,pins =<
+			K1X_PADCONF(GPIO_43, MUX_MODE0, (EDGE_FALL | PULL_UP | PAD_1V8_DS2))    /* gmac1 wakeup pin */
+		>;
+	};
 };
 
 &gpio{
@@ -287,4 +299,16 @@
 	backlight = <&backlight>;
 	reset-gpios = <&gpio 81 0>;
 	status = "disabled";
+};
+
+&gmac_wakeup {
+	pinctrl-names = "default";
+	pinctrl-0 = <&gmac0_wakeup>/*, <&gmac1_wakeup> */;
+	power-domains = <&pmu K1X_PMU_WKUP_EVENT_PWR_DOMAIN>;
+	wk-name = "pwr_event", "pwr_int", "reboot-flag";
+	pwr_event = <&power_event>;
+	pwr_int = <&power_int>;
+	reboot-flag = <&reboot_flag>;
+
+	status = "okay";
 };

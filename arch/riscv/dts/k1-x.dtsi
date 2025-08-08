@@ -861,6 +861,11 @@
 			compatible = "k1,shutdown-charging";
 			status = "disabled";
 		};
+
+		gmac_wakeup: gmac_wakeup {
+			compatible = "k1,gmac_wakeup";
+			status = "disabled";
+		};
 	};
 
 	binman: binman {
