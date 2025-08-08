@@ -13,6 +13,8 @@
 #include <asm/io.h>
 #include <led.h>
 #include <asm-generic/gpio.h>
+#include <net.h>
+#include <miiphy.h>
 #include <power/charger.h>
 #include <power/spacemit/spacemit_pmic.h>
 #include <linux/delay.h>
@@ -26,8 +28,12 @@
 #define PLIC_PMIC_PRIO_REG		0xe0000100
 #define PLIC_PMIC_THRESH_REG		0xe0201000
 #define PLIC_PMIC_EN_REG		0xe0002088
-#define PLIC_PINCTRL_EN_REG		0xe0002084
 #define PLIC_PMIC_PENDING_REG		0xe0001008
+
+#define PLIC_PINCTRL_THRESH_REG		0xe0201000
+#define PLIC_PINCTRL_PRIO_REG		0xe00000f0
+#define PLIC_PINCTRL_EN_REG		0xe0002084
+#define PLIC_PINCTRL_PENDING_REG	0xe0001004
 
 #define SBI_HSM_SUSP_TOP_BIT		0x92000000
 
@@ -175,6 +181,34 @@ static int init_wkup_regulators(struct udevice *dev, struct gmac_wakeup *priv)
 	return 0;
 }
 
+static int enable_eth_phy_wol(void)
+{
+	struct udevice *dev;
+	const struct eth_ops *eth;
+
+	eth_initialize();
+
+	uclass_first_device_check(UCLASS_ETH, &dev);
+	if (!dev) {
+		pr_err("No ethernet found.\n");
+		return -1;
+	}
+	pr_debug("Find ethernet %s.\n", dev->name);
+
+	eth = dev_get_driver_ops(dev);
+	if (!eth) {
+		pr_err("No operation structure found.\n");
+		return -1;
+	}
+
+	if (NULL != eth->start) {
+		pr_info("Initial PHY and enable PHY WOL\n");
+		eth->start(dev);
+	}
+
+	return 0;
+}
+
 /* Initialize power domain */
 static int init_power_domain(struct udevice *dev, struct gmac_wakeup *priv)
 {
@@ -189,10 +223,19 @@ static int init_power_domain(struct udevice *dev, struct gmac_wakeup *priv)
 static int gmac_wakeup_probe(struct udevice *dev)
 {
 	int ret;
-	unsigned int prio, thresh;
+	const char *boot_config;
+	unsigned int prio_pmic, thresh_pmic;
+	unsigned int prio_pinctrl, thresh_pinctrl;
 	int reboot_flag;
 	struct gmac_wakeup *priv = dev_get_priv(dev);
 
+	boot_config = env_get("disable-dc-auto-boot");
+	if ((NULL != boot_config) && (0 == strcasecmp(boot_config, "true")))
+		goto gmac_wakeup;
+	else
+		return 0;
+
+gmac_wakeup:
 	/* get the power-key handler */
 	ret = init_wkup_regulators(dev, priv);
 	if (ret)
@@ -202,9 +245,6 @@ static int gmac_wakeup_probe(struct udevice *dev)
 	if (ret)
 		return ret;
 
-	/* enable the gmac int handler */
-	pinctrl_select_state(dev, "default");
-
 	/**
 	 * if it's reboot from kernel, return directly
 	 */
@@ -212,7 +252,6 @@ static int gmac_wakeup_probe(struct udevice *dev)
 	if ((reboot_flag & SPM8821_ALIVE_REGISTER_MSK) == SYS_REBOOT_VALUE) {
 		reboot_flag &= ~SPM8821_ALIVE_REGISTER_MSK;
 		regulator_set_value_force(priv->wkup_set[SYS_REBOOT], reboot_flag);
-		
 		return 0;
 	}
 
@@ -226,24 +265,35 @@ static int gmac_wakeup_probe(struct udevice *dev)
 								PWRKEY_FAILING_EVENT |
 								PWRKEY_LONG_PRESS_EVENT |
 								PWRKEY_SHORT_PRESS_EVENT);
+	/* enable the wol function */
+	enable_eth_phy_wol();
+
 	/* Read and set PLIC priority and threshold */
-	prio   = readl((void __iomem *)PLIC_PMIC_PRIO_REG);
+	prio_pmic   = readl((void __iomem *)PLIC_PMIC_PRIO_REG);
 	writel(8, (void __iomem *)PLIC_PMIC_PRIO_REG);
-
-	thresh = readl((void __iomem *)PLIC_PMIC_THRESH_REG);
+	thresh_pmic = readl((void __iomem *)PLIC_PMIC_THRESH_REG);
 	writel(7, (void __iomem *)PLIC_PMIC_THRESH_REG);
-
 	/* pmic's interrupt */
 	writel(1, (void __iomem *)PLIC_PMIC_EN_REG);
-	/* pinctrl's interrupt */
-	writel(1 << 28, (void __iomem *)PLIC_PINCTRL_EN_REG);
-
 	/* Clear pending */
 	writel(0, (void __iomem *)PLIC_PMIC_PENDING_REG);
+
+
+	prio_pinctrl   = readl((void __iomem *)PLIC_PINCTRL_PRIO_REG);
+	writel(8, (void __iomem *)PLIC_PINCTRL_PRIO_REG);
+	thresh_pinctrl = readl((void __iomem *)PLIC_PINCTRL_THRESH_REG);
+	writel(7, (void __iomem *)PLIC_PINCTRL_THRESH_REG);
+	/* pinctrl's interrupt */
+	writel(1 << 28, (void __iomem *)PLIC_PINCTRL_EN_REG);
+	/* Clear pending */
+	writel(0, (void __iomem *)PLIC_PINCTRL_PENDING_REG);
 
 	/* Enable power key failing event */
 	regulator_set_value_force(priv->wkup_set[WAKEUP_SOURCE_POWER_KEY_INTER],
 								PWRKEY_FAILING_EVENT);
+
+	/* enable the gmac int handler */
+	pinctrl_select_state(dev, "default");
 
 	/* enable pmic wakeup function */
 	power_domain_on(&priv->pm_domain);
@@ -251,6 +301,7 @@ static int gmac_wakeup_probe(struct udevice *dev)
 	cpu_suspend(SBI_HSM_SUSP_TOP_BIT, sbi_suspend_finisher);
 	/* disable pmic wakeup function */
 	power_domain_off(&priv->pm_domain);
+
 
 	/* Disable power key interrupt */
 	regulator_set_value_force(priv->wkup_set[WAKEUP_SOURCE_POWER_KEY_INTER], 0);
@@ -262,9 +313,15 @@ static int gmac_wakeup_probe(struct udevice *dev)
 								PWRKEY_SHORT_PRESS_EVENT);
 	/* Restore PLIC config */
 	writel(0, (void __iomem *)PLIC_PMIC_PENDING_REG);
-	writel(thresh, (void __iomem *)PLIC_PMIC_THRESH_REG);
-	writel(prio,   (void __iomem *)PLIC_PMIC_PRIO_REG);
+	writel(thresh_pmic, (void __iomem *)PLIC_PMIC_THRESH_REG);
+	writel(prio_pmic,   (void __iomem *)PLIC_PMIC_PRIO_REG);
 	writel(0,      (void __iomem *)PLIC_PMIC_EN_REG);
+
+
+	writel(0, (void __iomem *)PLIC_PINCTRL_PENDING_REG);
+	writel(thresh_pinctrl, (void __iomem *)PLIC_PINCTRL_THRESH_REG);
+	writel(prio_pinctrl,   (void __iomem *)PLIC_PINCTRL_PRIO_REG);
+	writel(0,      (void __iomem *)PLIC_PINCTRL_EN_REG);
 	writel(0,      (void __iomem *)PLIC_PINCTRL_EN_REG);
 
 	/* Clear PLIC pending */
