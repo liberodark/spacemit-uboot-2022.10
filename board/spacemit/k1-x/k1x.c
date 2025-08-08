@@ -55,7 +55,6 @@ extern int get_tlvinfo(uint8_t id, uint8_t *buffer, int max_size);
 extern int set_tlvinfo(int tcode, char* val);
 extern int flush_tlvinfo(void);
 extern int update_tlvinfo(void);
-extern void boot_mode_flter(void);
 
 DECLARE_GLOBAL_DATA_PTR;
 static char found_partition[64] = {0};
@@ -958,7 +957,6 @@ int board_late_init(void)
 
 	set_serialnumber_based_on_boot_mode();
 
-	boot_mode_flter();
 #ifdef CONFIG_VIDEO_SPACEMIT
 	ret = uclass_probe_all(UCLASS_VIDEO);
 	if (ret) {
