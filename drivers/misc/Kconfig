@@ -675,4 +675,17 @@ config SPL_SPACEMIT_SHUTDOWN_CHARGE
 	depends on MISC
 	help
 	  This enable the charge battery in system shutdown mode, on Spacemit K1x SoCs, in spl.
+
+config SPACEMIT_GMAC_WAKEUP
+	bool "Support gmac wakeup k1 from standby mode for k1x soc"
+	depends on MISC
+	help
+	  This enable gmac wakeup function, on Spacemit K1x SoCs.
+
+config SPL_SPACEMIT_GMAC_WAKEUP
+	bool "Support gmac wakeup k1 from standby mode for k1x soc"
+	depends on MISC
+	help
+	  This enable gmac wakeup function, on Spacemit K1x SoCs, in spl.
+
 endmenu

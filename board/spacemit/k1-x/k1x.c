@@ -39,6 +39,7 @@
 #include <fdt_simplefb.h>
 #include <mtd_node.h>
 #include <misc.h>
+#include <power/spacemit/spacemit_pmic.h>
 #ifdef CONFIG_ENV_IS_IN_NFS
 #include "nfs_env.h"
 #endif
@@ -346,14 +347,14 @@ u32 get_reboot_config(void)
 		}
 		pmic_read(dev, P1_NON_RESET_REG, &value, 1);
 		pr_info("Read PMIC reg %x value %x\n", P1_NON_RESET_REG, value);
-		if (1 == (value & 3)) {
+		if (SYS_FASTBOOT_VALUE == (value & SPM8821_ALIVE_REGISTER_MSK)) {
 			reboot_config = BOOT_MODE_USB;
-			value &= ~3;
+			value &= ~SPM8821_ALIVE_REGISTER_MSK;
 			pmic_write(dev, P1_NON_RESET_REG, &value, 1);
 		}
-		else if (2 == (value & 3)) {
+		else if (SYS_BOOT_SHELL_VALUE == (value & SPM8821_ALIVE_REGISTER_MSK)) {
 			reboot_config = BOOT_MODE_SHELL;
-			value &= ~3;
+			value &= ~SPM8821_ALIVE_REGISTER_MSK;
 			pmic_write(dev, P1_NON_RESET_REG, &value, 1);
 		}
 	}
@@ -925,6 +926,22 @@ static int probe_shutdown_charge(void)
 #endif
 }
 
+static int probe_gmac_wakeup(void)
+{
+#ifdef CONFIG_SPACEMIT_GMAC_WAKEUP
+	struct udevice *udev;
+	int ret;
+
+	ret = uclass_get_device_by_driver(UCLASS_MISC, DM_DRIVER_GET(gmac_wakeup), &udev);
+	if (ret) {
+		pr_info("Continue to boot\n");
+	}
+
+	return ret;
+#endif
+	return 0;
+}
+
 int board_init(void)
 {
 #ifdef CONFIG_DM_REGULATOR_SPM8XX
@@ -984,6 +1001,8 @@ int board_late_init(void)
 	run_net_flash_command();
 
 	probe_shutdown_charge();
+
+	probe_gmac_wakeup();
 
 	ret = run_uboot_shell();
 	if (!ret) {
