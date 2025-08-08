@@ -204,7 +204,7 @@ static int pmic_wdt_expire_now(struct udevice *dev, ulong flags)
 		/* set the reset flag for shutdown charging or not */
 		ret = pmic_reg_read(priv->pmic_dev, priv->alive_reg);
 		if (ret < 0) return ret;
-		reg_val = ret | (1 << SYS_REBOOT_FLAG_BIT);
+		reg_val = ret | (SYS_REBOOT_VALUE);
 		ret = pmic_reg_write(priv->pmic_dev, priv->alive_reg, reg_val);
 		if (ret) return ret;
 

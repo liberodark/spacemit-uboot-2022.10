@@ -179,7 +179,7 @@ static void suspend_restore_csrs(struct suspend_context *context)
 	csr_write(CSR_SIE,      context->ie);
 }
 
-int cpu_suspend(unsigned long arg,
+static int cpu_suspend(unsigned long arg,
                 int (*finish)(unsigned long arg, unsigned long entry, unsigned long context))
 {
 	int rc = 0;
@@ -471,7 +471,7 @@ static int check_reboot_or_powerup(struct shutdown_charge *priv,
 	*reboot_flag = regulator_get_value(priv->wkup_set[SYS_REBOOT_FLAG]);
 	printf("reboot flag before clear: 0x%x\n", *reboot_flag);
 
-	*reboot_flag &= ~(1 << SYS_REBOOT_FLAG_BIT);
+	*reboot_flag &= ~(SYS_REBOOT_VALUE);
 	regulator_set_value_force(priv->wkup_set[SYS_REBOOT_FLAG], *reboot_flag);
 
 	/* Read again after clear */
@@ -487,7 +487,7 @@ static bool need_exit_early(struct shutdown_charge *priv,
 						int capacity,
 						int charger_status)
 {
-	if ((reboot_flag & SYS_REBOOT_FLAG_BIT) && (capacity >= priv->threshold1)) {
+	if (((reboot_flag & SPM8821_ALIVE_REGISTER_MSK) == SYS_REBOOT_VALUE) && (capacity >= priv->threshold1)) {
 		printf("reboot_flag & SYS_REBOOT_FLAG_BIT && (capacity >= priv->threshold1)\n");
 		return true;
 	}
