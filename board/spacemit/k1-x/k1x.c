@@ -1002,6 +1002,9 @@ int board_late_init(void)
 
 	probe_shutdown_charge();
 
+	/*import env.txt from bootfs*/
+	import_env_from_bootfs();
+
 	probe_gmac_wakeup();
 
 	ret = run_uboot_shell();
@@ -1009,9 +1012,6 @@ int board_late_init(void)
 		pr_info("reboot into uboot shell\n");
 		return 0;
 	}
-
-	/*import env.txt from bootfs*/
-	import_env_from_bootfs();
 
 	if (!is_video_connected) {
 		env_set("stdout", "serial");
