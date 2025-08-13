@@ -228,9 +228,10 @@ static int gmac_wakeup_probe(struct udevice *dev)
 	unsigned int prio_pinctrl, thresh_pinctrl;
 	int reboot_flag;
 	struct gmac_wakeup *priv = dev_get_priv(dev);
+	struct udevice *power_led = NULL;
 
 	boot_config = env_get("disable-dc-auto-boot");
-	if ((NULL != boot_config) && (0 == strcasecmp(boot_config, "true")))
+	if ((NULL != boot_config))
 		goto gmac_wakeup;
 	else
 		return 0;
@@ -249,11 +250,25 @@ gmac_wakeup:
 	 * if it's reboot from kernel, return directly
 	 */
 	reboot_flag = regulator_get_value(priv->wkup_set[SYS_REBOOT]);
-	if ((reboot_flag & SPM8821_ALIVE_REGISTER_MSK) == SYS_REBOOT_VALUE) {
-		reboot_flag &= ~SPM8821_ALIVE_REGISTER_MSK;
-		regulator_set_value_force(priv->wkup_set[SYS_REBOOT], reboot_flag);
-		return 0;
+	if (0 == strcasecmp(boot_config, "true")) {
+		if ((reboot_flag & SPM8821_ALIVE_REGISTER_MSK) == SYS_REBOOT_VALUE) {
+			reboot_flag &= ~SPM8821_ALIVE_REGISTER_MSK;
+			regulator_set_value_force(priv->wkup_set[SYS_REBOOT], reboot_flag);
+			return 0;
+		}
+	} else if (0 == strcasecmp(boot_config, "false")) {
+		if ((reboot_flag & SPM8821_ALIVE_REGISTER_MSK) == SYS_POWEROFF_VALUE) {
+			reboot_flag &= ~SPM8821_ALIVE_REGISTER_MSK;
+			regulator_set_value_force(priv->wkup_set[SYS_REBOOT], reboot_flag);
+		} else
+			return 0;
 	}
+
+	// close the power led "K5"
+	ret = led_get_by_label("K5", &power_led);
+	if (ret)
+		pr_err("get power_led from dts lable error\n");
+	led_set_state(power_led, LEDST_OFF);
 
 	/**
 	 * 1. enable the power-key interrupt

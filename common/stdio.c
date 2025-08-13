@@ -339,32 +339,7 @@ int stdio_add_devices(void)
 #if CONFIG_IS_ENABLED(SYS_I2C_LEGACY)
 	i2c_init_all();
 #endif
-	if (IS_ENABLED(CONFIG_DM_VIDEO)) {
-		/*
-		 * If the console setting is not in environment variables then
-		 * console_init_r() will not be calling iomux_doenv() (which
-		 * calls console_search_dev()). So we will not dynamically add
-		 * devices by calling stdio_probe_device().
-		 *
-		 * So just probe all video devices now so that whichever one is
-		 * required will be available.
-		 */
-		struct udevice *vdev;
-		int ret;
-
-		if (!IS_ENABLED(CONFIG_SYS_CONSOLE_IS_IN_ENV)) {
-			for (ret = uclass_first_device(UCLASS_VIDEO, &vdev);
-			     vdev;
-			     ret = uclass_next_device(&vdev))
-				;
-			if (ret)
-				printf("%s: Video device failed (ret=%d)\n",
-				       __func__, ret);
-		}
-		if (IS_ENABLED(CONFIG_SPLASH_SCREEN) &&
-		    IS_ENABLED(CONFIG_CMD_BMP))
-			splash_display();
-	} else {
+	if (!IS_ENABLED(CONFIG_DM_VIDEO)) {
 		if (IS_ENABLED(CONFIG_LCD))
 			drv_lcd_init();
 		if (IS_ENABLED(CONFIG_VIDEO_VCXK))

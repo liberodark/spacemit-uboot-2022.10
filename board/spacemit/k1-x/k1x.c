@@ -28,6 +28,7 @@
 #include <fb_spacemit.h>
 #include <net.h>
 #include <i2c.h>
+#include <led.h>
 #include <linux/delay.h>
 #include <tlv_eeprom.h>
 #include <u-boot/crc.h>
@@ -39,6 +40,7 @@
 #include <fdt_simplefb.h>
 #include <mtd_node.h>
 #include <misc.h>
+#include <splash.h>
 #include <power/spacemit/spacemit_pmic.h>
 #ifdef CONFIG_ENV_IS_IN_NFS
 #include "nfs_env.h"
@@ -960,6 +962,7 @@ int board_late_init(void)
 	ulong kernel_start;
 	ofnode chosen_node;
 	char ram_size_str[16] = {"\0"};
+	struct udevice *power_led = NULL;
 	int ret;
 
 	// save_ddr_training_info();
@@ -974,16 +977,7 @@ int board_late_init(void)
 
 	set_serialnumber_based_on_boot_mode();
 
-#ifdef CONFIG_VIDEO_SPACEMIT
-	ret = uclass_probe_all(UCLASS_VIDEO);
-	if (ret) {
-		pr_info("video devices not found or not probed yet: %d\n", ret);
-	}
-	ret = uclass_probe_all(UCLASS_DISPLAY);
-	if (ret) {
-		pr_info("display devices not found or not probed yet: %d\n", ret);
-	}
-#endif
+
 
 #ifdef CONFIG_BUTTON
 	ret = uclass_probe_all(UCLASS_BUTTON);
@@ -1006,6 +1000,26 @@ int board_late_init(void)
 	import_env_from_bootfs();
 
 	probe_gmac_wakeup();
+
+#ifdef CONFIG_VIDEO_SPACEMIT
+	ret = uclass_probe_all(UCLASS_VIDEO);
+	if (ret) {
+		pr_info("video devices not found or not probed yet: %d\n", ret);
+	}
+	ret = uclass_probe_all(UCLASS_DISPLAY);
+	if (ret) {
+		pr_info("display devices not found or not probed yet: %d\n", ret);
+	}
+#endif
+
+	if (IS_ENABLED(CONFIG_SPLASH_SCREEN) &&
+	    IS_ENABLED(CONFIG_CMD_BMP))
+		splash_display();
+	
+	ret = led_get_by_label("K5", &power_led);
+	if (ret)
+		pr_err("get power_led from dts lable error\n");
+	led_set_state(power_led, LEDST_ON);
 
 	ret = run_uboot_shell();
 	if (!ret) {

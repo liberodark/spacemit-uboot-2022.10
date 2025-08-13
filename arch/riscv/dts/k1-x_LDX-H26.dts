@@ -36,6 +36,36 @@
 		vbus_delay_ms = <250>;
 		status = "okay";
 	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led1 {
+				label = "K1";
+				gpios = <&gpio 72 0>;
+				default-state = "off";
+		};
+		led2 {
+				label = "K2";
+				gpios = <&gpio 73 0>;
+				default-state = "off";
+		};
+		led3 {
+				label = "K3";
+				gpios = <&gpio 71 0>;
+				default-state = "off";
+		};
+		led4 {
+				label = "K4";
+				gpios = <&gpio 70 0>;
+				default-state = "off";
+		};
+		power_led {
+				label = "K5";
+				gpios = <&gpio 96 0>;
+				default-state = "on";
+		};
+	};
 };
 
 &cpus {
@@ -312,3 +342,4 @@
 
 	status = "okay";
 };
+
