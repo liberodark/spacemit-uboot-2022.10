@@ -1053,11 +1053,7 @@ int board_late_init(void)
 		const char *boot_devnum = env_get("boot_devnum");
 		unsigned long devnum = simple_strtoul(boot_devnum, NULL, 10);
 		if (devnum == MMC_DEV_SD) {
-			printf("Resize the last partition for boot dev %s devnum %lu\n", boot_device, devnum);
-			struct blk_desc *dev_desc = blk_get_devnum_by_type(IF_TYPE_MMC, devnum);
-			if (dev_desc) {
-				sd_last_partition_resize(dev_desc);
-			}
+			printf("NixOS: skipping vendor SD partition resize (corrupts GPT)\n");
 		}
 	}
 
